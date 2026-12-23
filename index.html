@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Пульт ПК</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+body{margin:0;padding:16px;font-family:system-ui,sans-serif;background:var(--tg-theme-bg-color,#17212b);color:var(--tg-theme-text-color,#fff)}
+h2{font-size:15px;opacity:.6;margin:20px 0 8px}
+div{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button{border:0;border-radius:16px;padding:20px 8px;font-size:16px;background:var(--tg-theme-secondary-bg-color,#232e3c);color:inherit}
+button:active{transform:scale(.96)}
+#sets button{background:var(--tg-theme-button-color,#2ea6ff);color:var(--tg-theme-button-text-color,#fff)}
+</style>
+<h2>НАБОРЫ</h2><div id="sets"></div>
+<h2>ПРИЛОЖЕНИЯ</h2><div id="apps"></div>
+<h2>КОМПЬЮТЕР</h2><div id="pc"></div>
+<script>
+const tg = window.Telegram.WebApp; tg.expand();
+let data = {sets: [], apps: []};
+try { data = JSON.parse(new URLSearchParams(location.search).get("d")) || data; } catch (e) {}
+
+function button(box, label, action, key, confirmText) {
+  const b = document.createElement("button");
+  b.textContent = label;
+  let armed = !confirmText;
+  b.onclick = () => {
+    if (!armed) { armed = true; b.textContent = confirmText; return; }
+    tg.sendData(JSON.stringify({a: action, k: key}));
+  };
+  document.getElementById(box).append(b);
+}
+data.sets.forEach(([name, key]) => button("sets", "▶️ " + name, "go", key));
+data.apps.forEach(([name, key]) => button("apps", name, "run", key));
+button("pc", "🔒 Блокировка", "lock");
+button("pc", "🌙 Сон", "sleep", null, "Точно уснуть?");
+</script>
+</html>
