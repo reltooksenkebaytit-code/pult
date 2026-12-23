@@ -4,19 +4,37 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Пульт ПК</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@500;900&family=JetBrains+Mono&display=swap" rel="stylesheet">
 <style>
-body{margin:0;padding:16px;font-family:system-ui,sans-serif;background:var(--tg-theme-bg-color,#17212b);color:var(--tg-theme-text-color,#fff)}
-h2{font-size:15px;opacity:.6;margin:20px 0 8px}
-div{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-button{border:0;border-radius:16px;padding:20px 8px;font-size:16px;background:var(--tg-theme-secondary-bg-color,#232e3c);color:inherit}
-button:active{transform:scale(.96)}
-#sets button{background:var(--tg-theme-button-color,#2ea6ff);color:var(--tg-theme-button-text-color,#fff)}
+body{margin:0;min-height:100vh;color:#e8e4df;font-family:'Noto Serif JP',serif;
+ background:linear-gradient(#0b0b0de6,#0b0b0dcc,#2a070ccc),url(bg.jpg) center/cover fixed,#0b0b0d}
+main{padding:20px}
+header{border-left:3px solid #b3122b;padding-left:14px}
+small,h2,.n{font-family:'JetBrains Mono',monospace}
+small{color:#b3122b;letter-spacing:3px}
+h1{margin:6px 0;font-size:28px;font-weight:900;letter-spacing:2px}
+#say{font-size:13px;opacity:.55}
+h2{font-size:12px;font-weight:400;letter-spacing:4px;opacity:.6;margin:28px 0 8px;border-bottom:1px solid #ffffff26;padding-bottom:6px}
+section{display:grid;gap:8px;counter-reset:n}
+button{font:500 16px 'Noto Serif JP',serif;color:inherit;text-align:left;padding:16px;background:#ffffff0a;border:1px solid #ffffff1f;border-radius:2px;transition:.12s}
+button::before{counter-increment:n;content:counter(n,decimal-leading-zero);font:12px 'JetBrains Mono',monospace;color:#b3122b;margin-right:14px}
+button:active{background:#b3122b;border-color:#b3122b}
+button:active::before{color:#fff}
+#sets button{border-left:3px solid #b3122b}
 </style>
-<h2>НАБОРЫ</h2><div id="sets"></div>
-<h2>ПРИЛОЖЕНИЯ</h2><div id="apps"></div>
-<h2>КОМПЬЮТЕР</h2><div id="pc"></div>
+<main>
+<header>
+<small>ДОСТУП ОГРАНИЧЕН</small>
+<h1>無能 · ПУЛЬТ</h1>
+<div id="say">Наблюдение активно. Выберите действие.</div>
+</header>
+<h2>ПРОТОКОЛЫ</h2><section id="sets"></section>
+<h2>ОБЪЕКТЫ</h2><section id="apps"></section>
+<h2>СИСТЕМА</h2><section id="pc"></section>
+</main>
 <script>
-const tg = window.Telegram.WebApp; tg.expand();
+const tg = window.Telegram?.WebApp;
+tg?.expand();
 let data = {sets: [], apps: []};
 try { data = JSON.parse(new URLSearchParams(location.search).get("d")) || data; } catch (e) {}
 
@@ -25,14 +43,16 @@ function button(box, label, action, key, confirmText) {
   b.textContent = label;
   let armed = !confirmText;
   b.onclick = () => {
+    tg?.HapticFeedback?.impactOccurred("medium");
     if (!armed) { armed = true; b.textContent = confirmText; return; }
-    tg.sendData(JSON.stringify({a: action, k: key}));
+    tg?.sendData(JSON.stringify({a: action, k: key}));
   };
   document.getElementById(box).append(b);
 }
-data.sets.forEach(([name, key]) => button("sets", "▶️ " + name, "go", key));
+data.sets.forEach(([name, key]) => button("sets", name, "go", key));
 data.apps.forEach(([name, key]) => button("apps", name, "run", key));
-button("pc", "🔒 Блокировка", "lock");
-button("pc", "🌙 Сон", "sleep", null, "Точно уснуть?");
+button("pc", "Блокировка", "lock");
+button("pc", "Спящий режим", "sleep", null, "Подтвердить отключение");
+
 </script>
 </html>
