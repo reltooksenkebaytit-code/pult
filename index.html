@@ -21,7 +21,29 @@ button::before{counter-increment:n;content:counter(n,decimal-leading-zero);font:
 button:active{background:#b3122b;border-color:#b3122b}
 button:active::before{color:#fff}
 #sets button{border-left:3px solid #b3122b}
+button{display:flex;align-items:center;gap:14px;position:relative;overflow:hidden;animation:in .4s both}
+svg{width:26px;height:26px;flex:none;fill:none;stroke:#e8e4df;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.eq path{animation:eq .9s ease-in-out infinite alternate;transform-origin:50% 100%;transform-box:fill-box}
+.eq path:nth-child(2){animation-delay:-.5s}.eq path:nth-child(3){animation-delay:-.25s}
+.spin{animation:spin 6s linear infinite}.pulse{animation:pulse 1.6s ease-in-out infinite}
+.rip{position:absolute;width:20px;height:20px;margin:-10px;border-radius:50%;background:#ff2a4d99;animation:rip .6s forwards;pointer-events:none}
+.armed{animation:blink .7s infinite;border-color:#ff2a4d}
+h1{animation:glitch 4s infinite}
+body::after{content:"";position:fixed;left:0;right:0;top:-80px;height:80px;background:linear-gradient(transparent,#b3122b2e);animation:scan 5s linear infinite;pointer-events:none}
+#run{position:fixed;inset:0;z-index:9;display:none;place-content:center;text-align:center;background:#0b0b0df2;font:16px 'JetBrains Mono',monospace;letter-spacing:4px}
+#run.on{display:grid}
+#run i{display:block;height:2px;margin-top:14px;background:#ff2a4d;animation:load .7s forwards}
+@keyframes in{from{opacity:0;transform:translateX(-24px)}}
+@keyframes eq{to{transform:scaleY(.3)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pulse{50%{transform:scale(.82);opacity:.6}}
+@keyframes rip{to{transform:scale(30);opacity:0}}
+@keyframes blink{50%{background:#b3122b66}}
+@keyframes glitch{92%,100%{text-shadow:none}94%{text-shadow:3px 0 #b3122b,-3px 0 #2ad4ff}96%{text-shadow:-3px 0 #b3122b,3px 0 #2ad4ff}}
+@keyframes scan{to{top:100%}}
+@keyframes load{from{width:0}}
 </style>
+<div id="run"><div><span></span><i></i></div></div>
 <main>
 <header>
 <small>ДОСТУП ОГРАНИЧЕН</small>
@@ -38,21 +60,63 @@ tg?.expand();
 let data = {sets: [], apps: []};
 try { data = JSON.parse(new URLSearchParams(location.search).get("d")) || data; } catch (e) {}
 
-function button(box, label, action, key, confirmText) {
+// значок: [класс анимации, рисунок]
+const ICONS = {
+  shield: ["pulse", "M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z M8 12l3 3 5-6"],
+  music:  ["eq", "M6 20V8|M12 20V4|M18 20v-9"],
+  game:   ["pulse", "M4 4l11 11 M20 4L9 15 M5 15l4 4 M19 15l-4 4"],
+  web:    ["spin", "M12 3a9 9 0 100 18 9 9 0 000-18 M3 12h18 M12 3c-5 5-5 13 0 18 5-5 5-13 0-18"],
+  chat:   ["pulse", "M4 5h16v11H10l-5 4v-4H4z"],
+  set:    ["pulse", "M13 2L5 14h6l-1 8 9-13h-6z"],
+  lock:   ["pulse", "M6 11h12v10H6z M8 11V7a4 4 0 018 0v4"],
+  moon:   ["pulse", "M20 15A9 9 0 019 4a9 9 0 1011 11z"],
+  app:    ["spin", "M12 3l9 9-9 9-9-9z"]
+};
+// по каким словам в названии выбирать значок
+const RULES = [
+  [/zapret|vpn|запрет/i, "shield"], [/music|музык|spotify/i, "music"],
+  [/dota|steam|game|игр/i, "game"], [/chrome|браузер|browser|yandex|edge|firefox/i, "web"],
+  [/discord|telegram/i, "chat"]
+];
+const pick = name => (RULES.find(([re]) => re.test(name)) || [0, "app"])[1];
+const svg = id => `<svg class="${ICONS[id][0]}" viewBox="0 0 24 24">` +
+  ICONS[id][1].split("|").map(d => `<path d="${d}"/>`).join("") + "</svg>";
+
+let busy = false, total = 0;
+function button(box, label, action, key, confirmText, icon) {
   const b = document.createElement("button");
-  b.textContent = label;
+  const text = document.createElement("span");
+  // убираем эмодзи из названия: вместо них значок
+  text.textContent = label.replace(/^[\p{Extended_Pictographic}\uFE0F\s]+/u, "");
+  b.innerHTML = svg(icon || pick(label));
+  b.append(text);
+  b.style.animationDelay = total++ * 70 + "ms";
+  b.addEventListener("animationend", e => { if (e.animationName === "in") b.style.animation = ""; });
   let armed = !confirmText;
-  b.onclick = () => {
+  b.onclick = e => {
+    if (busy) return;
     tg?.HapticFeedback?.impactOccurred("medium");
-    if (!armed) { armed = true; b.textContent = confirmText; return; }
-    tg?.sendData(JSON.stringify({a: action, k: key}));
+    const r = document.createElement("i"), box = b.getBoundingClientRect();
+    r.className = "rip";
+    r.style.left = e.clientX - box.left + "px";
+    r.style.top = e.clientY - box.top + "px";
+    b.append(r); setTimeout(() => r.remove(), 600);
+    if (!armed) { armed = true; text.textContent = confirmText; b.classList.add("armed"); return; }
+    busy = true;
+    const run = document.getElementById("run");
+    run.querySelector("span").textContent = "ВЫПОЛНЕНИЕ";
+    run.classList.add("on");
+    setTimeout(() => {
+      tg?.sendData(JSON.stringify({a: action, k: key}));
+      setTimeout(() => { run.classList.remove("on"); busy = false; }, 800);
+    }, 700);
   };
   document.getElementById(box).append(b);
 }
-data.sets.forEach(([name, key]) => button("sets", name, "go", key));
+data.sets.forEach(([name, key]) => button("sets", name, "go", key, null, "set"));
 data.apps.forEach(([name, key]) => button("apps", name, "run", key));
-button("pc", "Блокировка", "lock");
-button("pc", "Спящий режим", "sleep", null, "Подтвердить отключение");
+button("pc", "Блокировка", "lock", null, null, "lock");
+button("pc", "Спящий режим", "sleep", null, "Подтвердить отключение", "moon");
 
 </script>
 </html>
